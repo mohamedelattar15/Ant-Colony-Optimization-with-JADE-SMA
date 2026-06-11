@@ -338,11 +338,34 @@ Ce projet est distribué sous licence **MIT**. Voir le fichier [LICENSE](LICENSE
 
 ---
 
-## 👤 Auteur
+## � Licence
 
-**Mohamed Elattar**  
-[![GitHub](https://img.shields.io/badge/GitHub-mohamedelattar15-181717?style=flat-square&logo=github)](https://github.com/mohamedelattar15)
+Ce projet est distribué sous licence **MIT**. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
+
+```
+MIT License
+
+Copyright (c) 2026 Mohamed El Attar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+```
 
 ---
 
-> *"Le tout est plus que la somme des parties."* — Aristote
+## 👥 Authors
+
+- **Mohamed El Attar** — *Master's in AI and Data Science*  
+  [![GitHub](https://img.shields.io/badge/GitHub-mohamedelattar15-181717?style=flat-square&logo=github)](https://github.com/mohamedelattar15)  
+  [![LinkedIn](https://img.shields.io/badge/LinkedIn-Mohamed%20El%20Attar-0A66C2?style=flat-square&logo=linkedin)](https://linkedin.com/in/mohamedelattar15)
+
+---
+
+> *"Le tout est plus que la somme de ses parties."* — Aristote, *Métaphysique*
