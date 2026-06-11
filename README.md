@@ -1,105 +1,348 @@
 # 🐜 Ant Colony Optimization with JADE (SMA)
 
-![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=java&logoColor=white)
-![JADE](https://img.shields.io/badge/Framework-JADE-blue?style=for-the-badge)
+![Java](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=java&logoColor=white)
+![JADE](https://img.shields.io/badge/Framework-JADE%204.6-blue?style=for-the-badge)
+![Maven](https://img.shields.io/badge/Build-Maven-C71A36?style=for-the-badge&logo=apachemaven)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
-Une implémentation experte d'une colonie de fourmis utilisant les **Systèmes Multi-Agents (SMA)** et l'algorithme **ACO (Ant Colony Optimization)** sur la plateforme JADE.
+Une implémentation experte d'une colonie de fourmis utilisant les **Systèmes Multi-Agents (SMA)** et l'algorithme **ACO (Ant Colony Optimization)** sur la plateforme JADE. Architecture 4 agents avec GUI interactive, logs structurés SLF4J et découverte FIPA via DF Service.
+
+---
+
+## 📋 Table des Matières
+
+- [🎯 Aperçu](#-aperçu-du-projet)
+- [🏗️ Architecture](#️-architecture-du-projet)
+- [🧠 Algorithme ACO](#-algorithme-aco)
+- [🤖 Agents](#-agents)
+- [📡 Communication](#-communication)
+- [🖥️ Interface Utilisateur](#️-interface-utilisateur)
+- [🚀 Installation](#-installation)
+- [📊 Résultats](#-résultats)
+- [📁 Structure du Projet](#-structure-du-projet)
+- [📚 Documentation](#-documentation)
+- [🎓 Valeur Pédagogique](#-valeur-pédagogique)
 
 ---
 
 ## 🎯 Aperçu du Projet
 
-Ce projet simule le comportement émergent d'une colonie de fourmis. Chaque fourmi est un **agent autonome** qui explore son environnement, découvre des ressources et communique via stigmergie (phéromones) et messages directs pour optimiser le chemin entre le nid et la nourriture.
+Ce projet simule le comportement émergent d'une colonie de fourmis. Chaque fourmi est un **agent autonome** qui explore son environnement, découvre des ressources et communique via **stigmergie** (phéromones) et messages ACL pour optimiser le chemin entre le nid et la nourriture.
 
 ### 🌟 Points Forts
-- **Intelligence Distribuée** : Pas de contrôle central, le chemin émerge des interactions.
-- **Validation Collective** : Le système ne valide une route qu'après confirmation par plusieurs agents.
-- **Adaptation Dynamique** : Capacité à gérer la stagnation par diversification automatique.
+
+| Fonctionnalité | Description |
+|---|---|
+| **🧠 Intelligence Distribuée** | Pas de contrôle central, le chemin émerge des interactions locales |
+| **✅ Validation Collective** | Un chemin n'est renforcé qu'après confirmation par plusieurs agents |
+| **🔄 Adaptation Dynamique** | Détection de stagnation + diversification automatique |
+| **🎛️ Contrôle Temps Réel** | Pause, vitesse, alpha, beta, évaporation ajustables en direct |
+| **📊 GUI Interactive** | Heatmap phéromones, meilleur chemin en bleu, métriques temps réel |
+| **📡 Communication FIPA** | DF Service, ontologies, messages ACL structurés |
 
 ---
 
 ## 🏗️ Architecture du Projet
 
-```text
+```
 AntColony_SMA/
-├── 📂 bin/                   # Fichiers compilés (.class)
-├── 📂 lib/                   # Librairies (jade.jar)
 ├── 📂 src/
-│   ├── 📂 agents/            # Intelligence des Agents (Ant, Environment)
-│   ├── 📂 environment/       # Modèle du monde (Grid, Position, UI)
-│   ├── 📂 main/              # Point d'entrée (Launcher)
-│   └── 📂 utils/             # Logique ACO & Statistiques
-└── 📄 README.md              # Documentation technique principale
+│   ├── 📂 agents/           # Agents JADE (Ant, Environment, Food, Nest)
+│   ├── 📂 environment/      # Grille, positions, GUI (GridPanel, SimulationFrame)
+│   ├── 📂 main/             # Point d'entrée (LauncherMain)
+│   ├── 📂 utils/            # Configuration, contrôle runtime, statistiques
+│   └── 📂 main/resources/   # Configuration Logback
+├── 📂 design/               # Documentation de conception
+│   ├── 📂 GAIA/             # Modèle rôles et interactions
+│   └── 📂 AUML/             # Diagrammes d'états et séquence
+├── 📂 report/               # Rapport LaTeX
+├── 📂 lib/                  # Dépendances (jade.jar, slf4j, logback)
+├── 📄 pom.xml               # Build Maven
+└── 📄 README.md
 ```
 
 ---
 
-## 🚀 Fonctionnalités Implémentées
+## 🧠 Algorithme ACO
 
-### 🧠 Intelligence SMA & ACO
-- [x] **Mouvement Probabiliste** : Basé sur les phéromones et la persistance de direction.
-- [x] **Anticipation Locale** : Attraction vers la nourriture à courte distance.
-- [x] **Mécaniques Anti-Boucle** : Pénalités sur les cases visitées et le backtracking.
-- [x] **Évaporation Différenciée** : Protection des chemins confirmés, nettoyage rapide du bruit.
-- [x] **Diversification** : Reset partiel des traces en cas de stagnation prolongée.
+### Règle de Transition Probabiliste
 
-### 📡 Communication JADE
-- **Messages `FOOD_FOUND`** : Les fourmis notifient l'environnement avec une signature de chemin.
-- **Validation du Recrutement** : L'environnement accepte ou rejette les renforts selon la pertinence du chemin.
-- **Visualisation Sniffer** : Support natif du Sniffer JADE pour observer les flux de messages.
+$$P_{ij}^k = \frac{[\tau_{ij}]^{\alpha} \cdot [\eta_{ij}]^{\beta} \cdot \psi_{ij} \cdot \pi_{ij}}{\sum_{l \in N_i^k} [\tau_{il}]^{\alpha} \cdot [\eta_{il}]^{\beta} \cdot \psi_{il} \cdot \pi_{il}}$$
+
+| Symbole | Signification | Valeur par défaut |
+|---|---|---|
+| $\tau_{ij}$ | Intensité de phéromone | Dynamique |
+| $\eta_{ij}$ | Attraction heuristique (gradient Manhattan) | $1 + \frac{50}{dist+1}$ |
+| $\psi_{ij}$ | Persistance de direction | 3.0 (tout droit) ou 1.0 |
+| $\pi_{ij}$ | Pénalité de visite récente | 0.35 ou 1.0 |
+| $\alpha$ | Poids des phéromones | 1.0 (réglable) |
+| $\beta$ | Poids de l'heuristique | 1.0 (réglable) |
+
+### Évaporation Différenciée
+
+$$\tau_{ij} \leftarrow \tau_{ij} \cdot (1 - \rho_{type})$$
+
+- **Chemins confirmés** : $\rho_{confirmé} = 0.25 \times \rho_{base}$ (protection)
+- **Reste de la grille** : $\rho_{bruit} = 2 \times \rho_{base}$ (nettoyage rapide)
+
+### Validation Collective
+
+| Seuil | Confirmations | Facteur de renforcement |
+|---|---|---|
+| Faible | 1 | 30% |
+| **MEDIUM** | **2** | **60%** |
+| **FULL** | **3** | **100%** |
+
+### Anti-stagnation
+- Détection après **300 cycles** sans amélioration
+- Reset partiel des phéromones (préserve le meilleur chemin)
+- Boost d'exploration pour toutes les fourmis (`DIVERSIFY`)
 
 ---
 
-## 💻 Installation et Utilisation
+## 🤖 Agents
 
-### 1️⃣ Compilation
+| Agent | Rôle | Comportements |
+|---|---|---|
+| **AntAgent** (×50) | Explore, trouve nourriture, dépose phéromones | `AntMoveBehaviour` (Ticker), `EnvironmentFeedbackListener` (Cyclic) |
+| **EnvironmentAgent** | Grille, phéromones, évaporation, validation | `EvaporationBehaviour` (Ticker), `RecruitmentListener` (Cyclic) |
+| **FoodAgent** | Source de nourriture, accusé réception | `HandleAntArrivals` (Cyclic) |
+| **NestAgent** | Création des fourmis, synchronisation retours | `SpawnAntsBehaviour` (OneShot), `HandleReturnedAnts` (Cyclic) |
+
+### Cycle de vie d'une fourmi
+
+```
+[EXPLORING] ──(nourriture trouvée)──> [FOUND_FOOD] ──(dépôt phéromones)──> [RETURNING] ──(arrivée nid)──> [IDLE] ──(pause)──> [EXPLORING]
+     │                                                                                                              │
+     └──(timeout 2000 pas)──> [RETURNING] (sans nourriture) ──────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 📡 Communication
+
+### Messages ACL
+
+| Message | Expéditeur | Destinataire | Ontologie | Contenu |
+|---|---|---|---|---|
+| `FOOD_FOUND` | AntAgent | EnvironmentAgent | — | `factor:pathSignature` |
+| `PATH_ACCEPTED` | EnvironmentAgent | AntAgent | — | `factor:confirmations` |
+| `PATH_REJECTED` | EnvironmentAgent | AntAgent | — | `raison` |
+| `DIVERSIFY` | EnvironmentAgent | Toutes fourmis | — | (broadcast) |
+| `ANT_ARRIVED` | AntAgent | FoodAgent | `ANT_ARRIVED` | position |
+| `FOOD_FOUND` (reply) | FoodAgent | AntAgent | `FOOD_FOUND` | `food_found` |
+| `ANT_RETURNED` | AntAgent | NestAgent | `ANT_RETURNED` | position |
+| `NEW_TRIP` (reply) | NestAgent | AntAgent | `NEW_TRIP` | `new_trip` |
+
+### Découverte d'agents (DF Service)
+
+Tous les agents s'enregistrent dans le **Directory Facilitator** de JADE et se découvrent via le nom de service :
+
+| Agent | Service Name |
+|---|---|
+| EnvironmentAgent | `EnvironmentService` |
+| FoodAgent | `FoodService` |
+| NestAgent | `NestService` |
+| AntAgent | `AntService` |
+
+---
+
+## 🖥️ Interface Utilisateur
+
+### GUI Interactive (`SimulationFrame`)
+
+```
+┌──────────────────────────────────────┬──────────────────────────┐
+│                                      │  📊 Métriques           │
+│                                      │  ┌────────────────────┐ │
+│                                      │  │ Fourmis: 50        │ │
+│          HEATMAP GRILLE              │  │ Phéromones max: X  │ │
+│          (50×50)                     │  │ Meilleur chemin: Y │ │
+│                                      │  └────────────────────┘ │
+│    ● = Fourmi (noire)                │  🎛 Contrôles          │
+│    █ = Nid (bleu "N")                │  ┌────────────────────┐ │
+│    █ = Nourriture (rouge "F")        │  │ [⏸ Pause] [Reset] │ │
+│    ═══ = Meilleur chemin (bleu)      │  │ Vitesse: ──●────   │ │
+│    🟨🟧 = Phéromones (heatmap)       │  │ Explor.: ──●────   │ │
+│                                      │  │ Alpha:   ──●────   │ │
+│                                      │  │ Beta:    ──●────   │ │
+│                                      │  │ Évap.:   ──●────   │ │
+│                                      │  └────────────────────┘ │
+│                                      │  📝 Événements          │
+│                                      │  ┌────────────────────┐ │
+│                                      │  │ > Nourriture       │ │
+│                                      │  │ > Nouveau chemin   │ │
+│                                      │  └────────────────────┘ │
+└──────────────────────────────────────┴──────────────────────────┘
+```
+
+### Fenêtre JADE RMA
+La plateforme JADE s'ouvre avec le **Sniffer** pour visualiser tous les échanges ACL entre agents.
+
+---
+
+## 🚀 Installation
+
+### Prérequis
+- **Java 17+** ([Télécharger](https://adoptium.net/temurin/releases/?version=17))
+- **Maven 3.8+** ([Télécharger](https://maven.apache.org/download.cgi))
+
+### Avec Maven (recommandé)
+
 ```powershell
-javac -cp "lib/jade.jar;src" -d bin src\utils\*.java src\environment\*.java src\agents\*.java src\main\*.java
+# Compiler
+cd Ant-Colony-Optimization-with-JADE-SMA
+mvn clean compile
+
+# Exécuter
+mvn exec:java
+
+# Générer JAR autonome
+mvn clean package -DskipTests
+java -jar target/ant-colony-aco-2.0.0-jar-with-dependencies.jar
 ```
 
-### 2️⃣ Exécution
+### Sans Maven (compilation manuelle)
+
 ```powershell
-# Lancer avec visualisation et Sniffer
-java -cp "lib/jade.jar;bin" main.LauncherMain
+# Compiler
+javac --release 17 -cp "lib/jade.jar;lib/slf4j-api-2.0.12.jar;lib/logback-classic-1.5.3.jar;lib/logback-core-1.5.3.jar" -d target/classes src/utils/*.java src/environment/*.java src/agents/*.java src/main/*.java
+
+# Exécuter
+java -cp "lib/jade.jar;lib/slf4j-api-2.0.12.jar;lib/logback-classic-1.5.3.jar;lib/logback-core-1.5.3.jar;target/classes" main.LauncherMain
+```
+
+### Options
+- `--no-sniffer` : Désactive le Sniffer JADE (réduit la charge CPU)
+
+---
+
+## 📊 Résultats
+
+### Convergence observée (grille 50×50, 50 fourmis)
+
+| Itération | Meilleur chemin | Évolution |
+|---|---:|---:|
+| 50 | 79.36 | Premier chemin |
+| 100 | 77.01 | -3% |
+| 150 | 76.08 | -1.2% |
+| 200 | 75.01 | -1.4% |
+| 300 | **73.25** | **-7.7%** |
+
+### Configuration par défaut
+
+| Paramètre | Valeur |
+|---|---|
+| Taille grille | 50 × 50 |
+| Nombre de fourmis | 50 |
+| Mouvement | 8 directions (diagonales incluses) |
+| Alpha (phéromones) | 1.0 |
+| Beta (heuristique) | 1.0 |
+| Évaporation (ρ) | 0.02 |
+| Exploration aléatoire | 15% |
+| Perception nourriture | 3 cases |
+| Stagnation (seuil) | 300 cycles |
+
+---
+
+## 📁 Structure du Projet
+
+```
+📦 Ant-Colony-Optimization-with-JADE-SMA
+├── 📄 pom.xml                          # Configuration Maven
+├── 📄 .gitignore                       # Fichiers ignorés par Git
+├── 📄 README.md                        # Documentation
+├── 📄 LICENSE                          # Licence MIT
+├── 📂 lib/                             # Dépendances JAR
+│   ├── 📦 jade.jar
+│   ├── 📦 slf4j-api-2.0.12.jar
+│   ├── 📦 logback-classic-1.5.3.jar
+│   └── 📦 logback-core-1.5.3.jar
+├── 📂 src/
+│   ├── 📂 main/
+│   │   └── 📂 resources/
+│   │       └── 📄 logback.xml          # Configuration des logs
+│   ├── 📂 agents/
+│   │   ├── 📄 AntAgent.java            # Agent fourmi (comportement ACO)
+│   │   ├── 📄 EnvironmentAgent.java    # Agent environnement (grille, évaporation)
+│   │   ├── 📄 FoodAgent.java           # Agent source de nourriture
+│   │   └── 📄 NestAgent.java           # Agent nid (création fourmis)
+│   ├── 📂 environment/
+│   │   ├── 📄 Grid.java                # Modèle de la grille (phéromones, positions)
+│   │   ├── 📄 GridVisualization.java   # Visualisation Swing de base
+│   │   ├── 📄 GridPanel.java           # Panneau avec heatmap + meilleur chemin
+│   │   ├── 📄 SimulationFrame.java     # Fenêtre GUI interactive
+│   │   └── 📄 Position.java            # Coordonnées (x, y)
+│   ├── 📂 main/
+│   │   └── 📄 LauncherMain.java        # Point d'entrée
+│   └── 📂 utils/
+│       ├── 📄 Constants.java           # Constantes par défaut
+│       ├── 📄 SimulationConfig.java    # Configuration mutable
+│       ├── 📄 SimulationRuntimeControl.java # Contrôle runtime (pause, vitesse...)
+│       └── 📄 Statistics.java          # Statistiques et validation collective
+├── 📂 design/
+│   ├── 📂 GAIA/
+│   │   └── 📄 01_role_model.md         # Modèle rôles et interactions GAIA
+│   └── 📂 AUML/
+│       └── 📄 01_state_diagram.md      # Diagrammes d'états et séquence AUML
+└── 📂 report/
+    └── 📄 main.tex                     # Rapport LaTeX
 ```
 
 ---
 
-## 📊 Modèle de Communication
+## 📚 Documentation
 
-> [!IMPORTANT]
-> **Ant → Environment**
-> `FOOD_FOUND:factor:signature`
-> Permet de proposer un renforcement de phéromones basé sur la qualité du chemin trouvé.
-
-> [!TIP]
-> **Environment → Ant (Logic)**
-> L'environnement agit comme une mémoire globale qui valide et coordonne l'effort collectif.
+- [GAIA - Modèle de rôles](design/GAIA/01_role_model.md) — Analyse et conception des rôles agents
+- [AUML - Diagrammes](design/AUML/01_state_diagram.md) — Diagrammes d'états et de séquence
+- [Rapport LaTeX](report/main.tex) — Rapport académique complet
 
 ---
 
-## 🛠️ Limitations Actuelles & Futur
+## 🛠️ Limitations & Travaux Futurs
 
-> [!WARNING]
-> **Limitations**
-> - Modèle de mémoire partagée centralisé par l'agent Environnement.
-> - Charge CPU élevée lors de l'utilisation intensive du Sniffer JADE (MessageManager saturation).
+### Limitations Actuelles
+- Grille sans obstacles (tout est praticable)
+- Source de nourriture unique
+- Pas d'export CSV des métriques
+- Le Sniffer JADE peut saturer la file de messages avec 50 fourmis
 
-> [!NOTE]
-> **Prochaines Améliorations**
-> - Ajout d'obstacles complexes dans la grille.
-> - Exportation des métriques de convergence vers CSV/Excel.
-> - Gestion de plusieurs sources de nourriture simultanées (Scénario Sauvetage).
+### Améliorations Possibles
+- [ ] **Obstacles dynamiques** dans la grille
+- [ ] **Multiples sources** de nourriture
+- [ ] **Export CSV/Excel** des métriques de convergence
+- [ ] **Algorithmes hybrides** (ACO + Genetic Algorithm)
+- [ ] **Scénario de sauvetage** (évacuation, recherche de victimes)
+- [ ] **Tests unitaires** JUnit
 
 ---
 
 ## 🎓 Valeur Pédagogique
 
-Ce dépôt est idéal pour apprendre :
-- La programmation d'agents avec **JADE**.
-- Les concepts de **Calcul Naturel** et d'Optimisation.
-- La mise en œuvre de **comportements émergents**.
+Ce projet est idéal pour apprendre :
+
+| Concept | Implémentation |
+|---|---|
+| **Systèmes Multi-Agents** | JADE, agents autonomes, comportements |
+| **Ant Colony Optimization** | Stigmergie, phéromones, évaporation |
+| **Communication FIPA** | ACL messages, DF Service, ontologies |
+| **Interface Swing** | Heatmap, rendu temps réel, contrôles |
+| **Design Patterns** | TickerBehaviour, CyclicBehaviour, OneShot |
+| **Méthodologies de conception** | GAIA, AUML |
 
 ---
-**Auteur :** [mohamedelattar15](https://github.com/mohamedelattar15)
+
+## 📄 Licence
+
+Ce projet est distribué sous licence **MIT**. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
+
+---
+
+## 👤 Auteur
+
+**Mohamed Elattar**  
+[![GitHub](https://img.shields.io/badge/GitHub-mohamedelattar15-181717?style=flat-square&logo=github)](https://github.com/mohamedelattar15)
+
+---
+
+> *"Le tout est plus que la somme des parties."* — Aristote
