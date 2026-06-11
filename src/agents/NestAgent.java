@@ -15,7 +15,9 @@ import jade.wrapper.AgentController;
 import jade.wrapper.StaleProxyException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import environment.Grid;
 import utils.SimulationConfig;
+import utils.Statistics;
 
 /**
  * Agent représentant le nid de la colonie.
@@ -30,6 +32,8 @@ public class NestAgent extends Agent {
     public static final String ONTOLOGY_NEW_TRIP = "NEW_TRIP";
 
     private SimulationConfig config;
+    private Grid grid;
+    private Statistics stats;
     private int totalReturns = 0;
 
     @Override
@@ -38,6 +42,11 @@ public class NestAgent extends Agent {
         this.config = (args != null && args.length > 0 && args[0] instanceof SimulationConfig)
                 ? (SimulationConfig) args[0]
                 : SimulationConfig.defaults();
+        // grid et stats sont passés en arguments supplémentaires
+        if (args != null && args.length >= 3) {
+            if (args[1] instanceof Grid) this.grid = (Grid) args[1];
+            if (args[2] instanceof Statistics) this.stats = (Statistics) args[2];
+        }
 
         registerWithDF();
         log.info("NestAgent prêt. Vais créer {} fourmis.", config.getAntCount());
@@ -86,9 +95,14 @@ public class NestAgent extends Agent {
             for (int i = 0; i < config.getAntCount(); i++) {
                 String antName = "Ant_" + i;
                 try {
+                    Object[] antArgs;
+                    if (grid != null && stats != null) {
+                        antArgs = new Object[]{grid, stats};
+                    } else {
+                        antArgs = new Object[]{myAgent.getArguments()[0]};
+                    }
                     AgentController ant = myAgent.getContainerController()
-                            .createNewAgent(antName, "agents.AntAgent",
-                                    new Object[]{myAgent.getArguments()[0]});
+                            .createNewAgent(antName, "agents.AntAgent", antArgs);
                     ant.start();
                 } catch (StaleProxyException e) {
                     log.error("Échec création {}: {}", antName, e.getMessage());

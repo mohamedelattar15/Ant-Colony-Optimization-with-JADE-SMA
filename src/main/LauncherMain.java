@@ -51,13 +51,6 @@ public class LauncherMain {
                 new Object[] {config}
             ).start();
 
-            // 3. NestAgent (création des fourmis)
-            mainContainer.createNewAgent(
-                "Nest",
-                "agents.NestAgent",
-                new Object[] {config}
-            ).start();
-
             if (enableSniffer) {
                 log.info("Lancement du Sniffer JADE...");
                 mainContainer.createNewAgent(

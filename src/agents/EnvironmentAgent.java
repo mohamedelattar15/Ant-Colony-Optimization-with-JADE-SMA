@@ -54,7 +54,6 @@ public class EnvironmentAgent extends Agent {
                 config.getGridWidth(), config.getGridHeight());
 
         createAnts();
-        // Nouvelle GUI riche (remplace l'ancienne GridVisualization)
         javax.swing.SwingUtilities.invokeLater(() -> {
             this.simFrame = new SimulationFrame(grid);
         });
