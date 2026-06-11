@@ -187,24 +187,33 @@ La plateforme JADE s'ouvre avec le **Sniffer** pour visualiser tous les échange
 - **Java 17+** ([Télécharger](https://adoptium.net/temurin/releases/?version=17))
 - **Maven 3.8+** ([Télécharger](https://maven.apache.org/download.cgi))
 
-### Avec Maven (recommandé)
+## 🚀 How to Run
+
+### Prérequis
+- **Java 17+** installé ([Télécharger](https://adoptium.net/temurin/releases/?version=17))
+- **Maven 3.8+** installé ([Télécharger](https://maven.apache.org/download.cgi))
+
+### 1️⃣ Avec Maven (recommandé)
 
 ```powershell
+# Se placer dans le dossier du projet
+cd "Ant-Colony-Optimization-with-JADE-SMA"
+
 # Compiler
-cd Ant-Colony-Optimization-with-JADE-SMA
 mvn clean compile
 
-# Exécuter
+# Exécuter la simulation
 mvn exec:java
 
-# Générer JAR autonome
-mvn clean package -DskipTests
-java -jar target/ant-colony-aco-2.0.0-jar-with-dependencies.jar
+# Ou tout en une commande
+mvn clean compile exec:java
 ```
 
-### Sans Maven (compilation manuelle)
+### 2️⃣ Sans Maven (compilation manuelle)
 
 ```powershell
+cd "Ant-Colony-Optimization-with-JADE-SMA"
+
 # Compiler
 javac --release 17 -cp "lib/jade.jar;lib/slf4j-api-2.0.12.jar;lib/logback-classic-1.5.3.jar;lib/logback-core-1.5.3.jar" -d target/classes src/utils/*.java src/environment/*.java src/agents/*.java src/main/*.java
 
@@ -212,8 +221,25 @@ javac --release 17 -cp "lib/jade.jar;lib/slf4j-api-2.0.12.jar;lib/logback-classi
 java -cp "lib/jade.jar;lib/slf4j-api-2.0.12.jar;lib/logback-classic-1.5.3.jar;lib/logback-core-1.5.3.jar;target/classes" main.LauncherMain
 ```
 
+### 3️⃣ Générer un JAR exécutable
+
+```powershell
+mvn clean package -DskipTests
+java -jar target/ant-colony-aco-2.0.0-jar-with-dependencies.jar
+```
+
 ### Options
 - `--no-sniffer` : Désactive le Sniffer JADE (réduit la charge CPU)
+  ```powershell
+  mvn exec:java -Dexec.args="--no-sniffer"
+  ```
+
+### 📌 Note importante
+Si `mvn` n'est pas reconnu, ajoutez Maven au PATH :
+```powershell
+$env:Path = "C:\Users\lenovo\Tools\apache-maven-3.9.9\bin;$env:Path"
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
+```
 
 ---
 
