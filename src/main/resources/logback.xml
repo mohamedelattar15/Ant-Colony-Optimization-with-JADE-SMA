@@ -13,6 +13,12 @@
         </encoder>
     </appender>
 
+    <!-- Filtrer les logs JADE (bruit MTP, ICP, etc.) -->
+    <logger name="jade.core" level="WARN" />
+    <logger name="jade.imtp" level="WARN" />
+    <logger name="jade.mtp" level="WARN" />
+    <logger name="jade.domain" level="WARN" />
+
     <root level="INFO">
         <appender-ref ref="CONSOLE" />
         <appender-ref ref="FILE" />

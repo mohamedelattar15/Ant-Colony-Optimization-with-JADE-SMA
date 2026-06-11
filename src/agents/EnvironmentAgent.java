@@ -3,7 +3,6 @@
 package agents;
 
 import environment.Grid;
-import environment.GridVisualization;
 import environment.Position;
 import environment.SimulationFrame;
 import jade.core.AID;
@@ -30,7 +29,6 @@ public class EnvironmentAgent extends Agent {
     public static final String SERVICE_NAME = "EnvironmentService";
 
     private Grid grid;
-    private GridVisualization visualization;
     private SimulationFrame simFrame;
     private Statistics stats;
     private SimulationConfig config;
@@ -56,7 +54,7 @@ public class EnvironmentAgent extends Agent {
                 config.getGridWidth(), config.getGridHeight());
 
         createAnts();
-        this.visualization = new GridVisualization(grid);
+        // Nouvelle GUI riche (remplace l'ancienne GridVisualization)
         javax.swing.SwingUtilities.invokeLater(() -> {
             this.simFrame = new SimulationFrame(grid);
         });
@@ -165,7 +163,6 @@ public class EnvironmentAgent extends Agent {
                 broadcastToAnts("DIVERSIFY");
             }
 
-            if (visualization != null) visualization.refresh();
             iteration++;
 
             if (iteration % 50 == 0) {
