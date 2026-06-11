@@ -1,1 +1,1 @@
-http://Mohamed.mshome.net:7778/acc
+http://Mohamed:7778/acc

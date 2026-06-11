@@ -7,62 +7,79 @@ import jade.core.ProfileImpl;
 import jade.core.Runtime;
 import jade.wrapper.AgentController;
 import jade.wrapper.ContainerController;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import utils.SimulationConfig;
 
 public class LauncherMain {
+
+    private static final Logger log = LoggerFactory.getLogger(LauncherMain.class);
 
     public static void main(String[] args) {
         try {
             boolean enableSniffer = shouldEnableSniffer(args);
+            SimulationConfig config = SimulationConfig.defaults();
 
-            System.out.println("========================================");
-            System.out.println("  Systeme Multi-Agents : Colonie Fourmis");
-            System.out.println("========================================\n");
+            log.info("========================================");
+            log.info("  Système Multi-Agents : Colonie Fourmis (v2)");
+            log.info("========================================");
+            log.info("Configuration: {}", config);
 
             Runtime rt = Runtime.instance();
+            rt.setCloseVM(true);
 
             Profile p = new ProfileImpl();
             p.setParameter("gui", "true");
 
             ContainerController mainContainer = rt.createMainContainer(p);
 
-            System.out.println("Creation de l'agent Environnement...");
-            AgentController environmentAgent = mainContainer.createNewAgent(
+            log.info("Création des agents...");
+
+            // 1. EnvironmentAgent (grille, phéromones, évaporation)
+            mainContainer.createNewAgent(
                 "Environment",
                 "agents.EnvironmentAgent",
-                null
-            );
-            environmentAgent.start();
+                new Object[] {config}
+            ).start();
+
+            Thread.sleep(300); // Attendre que Environment soit prêt
+
+            // 2. FoodAgent (source de nourriture)
+            mainContainer.createNewAgent(
+                "Food",
+                "agents.FoodAgent",
+                new Object[] {config}
+            ).start();
+
+            // 3. NestAgent (création des fourmis)
+            mainContainer.createNewAgent(
+                "Nest",
+                "agents.NestAgent",
+                new Object[] {config}
+            ).start();
 
             if (enableSniffer) {
-                System.out.println("Lancement du Sniffer JADE...");
-                AgentController sniffer = mainContainer.createNewAgent(
+                log.info("Lancement du Sniffer JADE...");
+                mainContainer.createNewAgent(
                     "sniffer",
                     "jade.tools.sniffer.Sniffer",
-                    new Object[] {"Environment;Ant*"}
-                );
-                sniffer.start();
+                    new Object[] {"Environment;Food;Nest;Ant*"}
+                ).start();
             } else {
-                System.out.println("Sniffer JADE desactive (--no-sniffer).");
+                log.info("Sniffer JADE désactivé (--no-sniffer).");
             }
 
-            System.out.println("Simulation lancee ! Consultez la fenetre JADE");
-            System.out.println("Duree de simulation : ~100 secondes");
+            log.info("Simulation lancée !");
 
         } catch (Exception e) {
-            System.out.println("Erreur lors du lancement:");
-            e.printStackTrace();
+            log.error("Erreur lors du lancement:", e);
         }
     }
 
     private static boolean shouldEnableSniffer(String[] args) {
-        if (args == null) {
-            return true;
-        }
-
+        if (args == null) return true;
         for (String arg : args) {
-            if ("--no-sniffer".equalsIgnoreCase(arg)) {
-                return false;
-            }
+            if ("--no-sniffer".equalsIgnoreCase(arg)) return false;
         }
         return true;
     }

@@ -2,14 +2,19 @@
 
 package utils;
 
+/**
+ * Constantes par défaut de la simulation ACO.
+ * Utilisées si aucune configuration personnalisée n'est fournie.
+ * Pour une configuration dynamique, voir {@link SimulationConfig}.
+ */
 public class Constants {
 
-    // Parametres de l'environnement
+    // Paramètres de l'environnement
     public static final int GRID_SIZE = 50;
     public static final int GRID_WIDTH = GRID_SIZE;
     public static final int GRID_HEIGHT = GRID_SIZE;
 
-    // Parametres des fourmis
+    // Paramètres des fourmis
     public static final int NUM_ANTS = 50;
     public static final double ALPHA = 1.0;
     public static final double BETA = 1.0;
@@ -17,8 +22,8 @@ public class Constants {
     public static final double RHO_CONFIRMED = 0.005;
     public static final double RHO_UNCONFIRMED = 0.04;
 
-    // Parametres strategiques
-    public static final int PERCEPTION_RADIUS = 1;
+    // Paramètres stratégiques
+    public static final int PERCEPTION_RADIUS = 3;
     public static final double ELITE_FACTOR = 0.5;
     public static final double RANDOM_EXPLORATION = 0.15;
     public static final double EXTRA_EXPLORATION_RATE = 0.20;
@@ -38,4 +43,6 @@ public class Constants {
 
     // Simulation
     public static final long TICK_TIME = 100;
+
+    private Constants() {}
 }

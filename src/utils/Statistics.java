@@ -192,12 +192,13 @@ public class Statistics {
     }
 
     public synchronized void printStats() {
-        System.out.println("=== STATISTIQUES COLONIE ===");
-        System.out.println("Chemin le plus court     : " +
+        org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Statistics.class);
+        log.info("=== STATISTIQUES COLONIE ===");
+        log.info("Chemin le plus court     : {}",
             (shortestPathFound == Double.MAX_VALUE ? "N/A" : String.format("%.2f", shortestPathFound)));
-        System.out.println("Confirmations collectives: " + confirmationCount + "/" + FULL_THRESHOLD);
-        System.out.println("Decouvertes enregistrees : " + totalPheromoneCycles);
-        System.out.println("Stagnation (cycles)      : " + iterationsSinceImprovement + "/" + STAGNATION_THRESHOLD);
+        log.info("Confirmations collectives: {}/{}", confirmationCount, FULL_THRESHOLD);
+        log.info("Découvertes enregistrées : {}", totalPheromoneCycles);
+        log.info("Stagnation (cycles)      : {}/{}", iterationsSinceImprovement, STAGNATION_THRESHOLD);
         System.out.println("============================");
     }
 }

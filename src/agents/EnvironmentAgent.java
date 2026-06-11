@@ -5,116 +5,135 @@ package agents;
 import environment.Grid;
 import environment.GridVisualization;
 import environment.Position;
+import environment.SimulationFrame;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.TickerBehaviour;
+import jade.domain.DFService;
+import jade.domain.FIPAAgentManagement.DFAgentDescription;
+import jade.domain.FIPAAgentManagement.ServiceDescription;
+import jade.domain.FIPAException;
 import jade.lang.acl.ACLMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import environment.SimulationFrame;
 import utils.Constants;
+import utils.SimulationConfig;
+import utils.SimulationRuntimeControl;
 import utils.Statistics;
 
 public class EnvironmentAgent extends Agent {
 
+    private static final Logger log = LoggerFactory.getLogger(EnvironmentAgent.class);
+
+    public static final String SERVICE_NAME = "EnvironmentService";
+
     private Grid grid;
     private GridVisualization visualization;
+    private SimulationFrame simFrame;
     private Statistics stats;
+    private SimulationConfig config;
     private int iteration = 0;
+    private int lastReinforcementIteration = -Constants.RECRUITMENT_COOLDOWN;
 
     @Override
     protected void setup() {
+        Object[] args = getArguments();
+        this.config = (args != null && args.length > 0 && args[0] instanceof SimulationConfig)
+                ? (SimulationConfig) args[0]
+                : SimulationConfig.defaults();
+
         this.grid = new Grid();
         this.stats = new Statistics();
+        SimulationRuntimeControl.initialize(config);
 
-        System.out.println("=== Agent Environnement Cree ===");
-        System.out.println("Fourmiliere: " + grid.getNestPosition());
-        System.out.println("Nourriture: " + grid.getFoodPosition());
+        registerWithDF();
+
+        log.info("=== Agent Environnement Créé ===");
+        log.info("Fourmilière: {} | Nourriture: {} | Grille: {}x{}",
+                grid.getNestPosition(), grid.getFoodPosition(),
+                config.getGridWidth(), config.getGridHeight());
 
         createAnts();
         this.visualization = new GridVisualization(grid);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            this.simFrame = new SimulationFrame(grid);
+        });
 
-        addBehaviour(new EvaporationBehaviour(this, Constants.TICK_TIME * 2));
+        addBehaviour(new EvaporationBehaviour(this, config.getTickTime() * 2));
         addBehaviour(new RecruitmentListener());
     }
 
+    private void registerWithDF() {
+        DFAgentDescription dfd = new DFAgentDescription();
+        dfd.setName(getAID());
+        ServiceDescription sd = new ServiceDescription();
+        sd.setType(SERVICE_NAME);
+        sd.setName(SERVICE_NAME);
+        dfd.addServices(sd);
+        try {
+            DFService.register(this, dfd);
+            log.info("EnvironmentAgent enregistré avec DF");
+        } catch (FIPAException e) {
+            log.error("Échec enregistrement DF", e);
+        }
+    }
+
     private void createAnts() {
-        for (int i = 0; i < Constants.NUM_ANTS; i++) {
+        for (int i = 0; i < config.getAntCount(); i++) {
             try {
                 String antName = "Ant_" + i;
-                jade.wrapper.AgentController ac = getContainerController().createNewAgent(
+                getContainerController().createNewAgent(
                     antName,
                     "agents.AntAgent",
                     new Object[] {grid, stats}
-                );
-                ac.start();
+                ).start();
             } catch (Exception e) {
-                System.out.println("Erreur creation fourmi: " + e.getMessage());
+                log.error("Erreur création fourmi {}: {}", i, e.getMessage());
             }
         }
-        System.out.println(Constants.NUM_ANTS + " fourmis creees");
+        log.info("{} fourmis créées", config.getAntCount());
     }
 
     private class RecruitmentListener extends CyclicBehaviour {
-        private int lastReinforcementIteration = -Constants.RECRUITMENT_COOLDOWN;
-
         @Override
         public void action() {
             ACLMessage msg = receive();
-            if (msg == null) {
-                block();
-                return;
-            }
+            if (msg == null) { block(); return; }
 
             String content = msg.getContent();
-            if (content == null || !content.startsWith("FOOD_FOUND")) {
-                return;
-            }
+            if (content == null || !content.startsWith("FOOD_FOUND")) return;
 
             double factor = 0.3;
             String pathSignature = null;
             String[] parts = content.split(":");
-
             if (parts.length >= 2) {
-                try {
-                    factor = Double.parseDouble(parts[1]);
-                } catch (NumberFormatException ignored) {
-                    factor = 0.3;
-                }
+                try { factor = Double.parseDouble(parts[1]); } catch (NumberFormatException ignored) {}
             }
-            if (parts.length >= 3) {
-                pathSignature = parts[2];
-            }
+            if (parts.length >= 3) pathSignature = parts[2];
 
-            if (iteration - lastReinforcementIteration < Constants.RECRUITMENT_COOLDOWN) {
+            if (iteration - lastReinforcementIteration < config.getRecruitmentCooldown()) {
                 sendFeedback(msg.getSender(), "PATH_REJECTED:COOLDOWN");
                 return;
             }
 
+            // ✅ Validation par signature
             if (stats.getBestPath() != null && stats.matchesCurrentBest(pathSignature)) {
                 lastReinforcementIteration = iteration;
 
-                System.out.println(
-                    "[COMM:RECV][FOOD_FOUND] L'Environnement accepte le recrutement de " +
-                    msg.getSender().getLocalName() +
-                    " (facteur: " + String.format("%.0f%%", factor * 100) + ")"
-                );
-                System.out.println(
-                    "[RECRUTEMENT] Renforcement elite x" +
-                    String.format("%.0f%%", factor * 100) +
-                    " (confirmations: " + stats.getConfirmationCount() + "/" +
-                    Statistics.FULL_THRESHOLD + ")"
-                );
+                log.info("[RECRUTEMENT] Renforcement élite x{}% (confirmations: {}/{})",
+                        Math.round(factor * 100), stats.getConfirmationCount(), Statistics.FULL_THRESHOLD);
 
                 grid.applyEliteReinforcement(stats.getBestPath(), factor);
-                sendFeedback(
-                    msg.getSender(),
-                    "PATH_ACCEPTED:" + factor + ":" + stats.getConfirmationCount()
-                );
+                // ✅ Mettre à jour le meilleur chemin dans la grille pour l'affichage
+                grid.setBestPath(stats.getBestPath());
+                if (simFrame != null) {
+                    simFrame.onBestPathFound(stats.getBestPath().size() - 1);
+                }
+                sendFeedback(msg.getSender(), "PATH_ACCEPTED:" + factor + ":" + stats.getConfirmationCount());
             } else {
-                System.out.println(
-                    "[COMM:RECV][FOOD_FOUND] Rejet du recrutement de " +
-                    msg.getSender().getLocalName() +
-                    " (signature obsolete ou non confirmee)."
-                );
+                log.debug("Rejet du recrutement de {} (signature obsolète)", msg.getSender().getLocalName());
                 sendFeedback(msg.getSender(), "PATH_REJECTED:SIGNATURE");
             }
         }
@@ -127,33 +146,30 @@ public class EnvironmentAgent extends Agent {
 
         @Override
         protected void onTick() {
+            if (SimulationRuntimeControl.isPaused()) return;
             stats.tick();
-
             grid.evaporateDifferentiated(stats.getBestPath(), stats.getConfirmationCount());
 
             if (stats.getBestPath() != null
-                && stats.getConfirmationCount() >= Statistics.MEDIUM_THRESHOLD
-                && iteration % 20 == 0) {
+                    && stats.getConfirmationCount() >= Statistics.MEDIUM_THRESHOLD
+                    && iteration % 20 == 0) {
 
                 double factor = stats.getConfirmationCount() >= Statistics.FULL_THRESHOLD ? 0.5 : 0.25;
                 grid.applyEliteReinforcement(stats.getBestPath(), factor);
             }
 
             if (stats.isStagnating()) {
-                System.out.println(
-                    "\n[STAGNATION] Iteration " + iteration + " -> diversification activee."
-                );
+                log.warn("[STAGNATION] Itération {} → diversification activée", iteration);
                 grid.partialReset(stats.getBestPath());
                 stats.resetStagnation();
                 broadcastToAnts("DIVERSIFY");
             }
 
-            visualization.refresh();
+            if (visualization != null) visualization.refresh();
             iteration++;
 
             if (iteration % 50 == 0) {
-                System.out.println("\n--- Rapport Environnement Iteration " + iteration + " ---");
-                displayGridInfo();
+                log.info("--- Rapport Itération {} ---", iteration);
                 stats.printStats();
             }
         }
@@ -165,27 +181,26 @@ public class EnvironmentAgent extends Agent {
         feedback.setConversationId("ant-colony-feedback");
         feedback.setContent(content);
         send(feedback);
-        System.out.println("[COMM:SEND][" + content.split(":")[0] + "] Environment -> " + receiver.getLocalName());
+        log.debug("[SEND] {} -> {}", content.split(":")[0], receiver.getLocalName());
     }
 
     private void broadcastToAnts(String content) {
         ACLMessage broadcast = new ACLMessage(ACLMessage.INFORM);
-        for (int i = 0; i < Constants.NUM_ANTS; i++) {
+        for (int i = 0; i < config.getAntCount(); i++) {
             broadcast.addReceiver(new AID("Ant_" + i, AID.ISLOCALNAME));
         }
         broadcast.setConversationId("ant-colony-broadcast");
         broadcast.setContent(content);
         send(broadcast);
-        System.out.println("[COMM:SEND][" + content + "] Environment -> all ants");
+        log.info("[BROADCAST] {} → toutes les fourmis", content);
     }
 
-    private void displayGridInfo() {
-        double maxPheromone = 0;
-        for (int i = 0; i < Constants.GRID_WIDTH; i++) {
-            for (int j = 0; j < Constants.GRID_HEIGHT; j++) {
-                maxPheromone = Math.max(maxPheromone, grid.getPheromone(new Position(i, j)));
-            }
+    @Override
+    protected void takeDown() {
+        if (simFrame != null) {
+            javax.swing.SwingUtilities.invokeLater(() -> simFrame.shutdown());
         }
-        System.out.println(String.format("Pheromone max: %.2f", maxPheromone));
+        try { DFService.deregister(this); } catch (FIPAException ignored) {}
+        log.info("EnvironmentAgent terminé");
     }
 }

@@ -3,3 +3,21 @@ bin/
 .DS_Store
 *.tmp
 *.log
+
+# Maven
+target/
+*.jar
+*.war
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+
+# Logs
+logs/

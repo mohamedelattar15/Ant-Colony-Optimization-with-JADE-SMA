@@ -17,6 +17,7 @@ public class Grid {
     private final Position nestPosition;
     private final Position foodPosition;
     private final Map<String, Position> antPositions;
+    private List<Position> bestPath = new ArrayList<>();
 
     public Grid() {
         pheromones = new double[Constants.GRID_WIDTH][Constants.GRID_HEIGHT];
@@ -31,6 +32,14 @@ public class Grid {
         this.antPositions = new ConcurrentHashMap<>();
     }
 
+    public synchronized void resetPheromones() {
+        for (int i = 0; i < Constants.GRID_WIDTH; i++) {
+            for (int j = 0; j < Constants.GRID_HEIGHT; j++) {
+                pheromones[i][j] = 0.0;
+            }
+        }
+    }
+
     public synchronized void addPheromone(Position pos, double amount) {
         if (isValid(pos)) {
             pheromones[pos.x][pos.y] += amount;
@@ -40,28 +49,42 @@ public class Grid {
         }
     }
 
-    public synchronized void evaporatePheromones() {
-        for (int i = 0; i < Constants.GRID_WIDTH; i++) {
-            for (int j = 0; j < Constants.GRID_HEIGHT; j++) {
-                pheromones[i][j] *= (1 - Constants.RHO);
-            }
-        }
-    }
+    /** ✅ OPTIMISATION : évaporation avec cache du pathSet */
+    private Set<String> cachedPathSet = new HashSet<>();
+    private int cachedConfirmationCount = -1;
 
     public synchronized void evaporateDifferentiated(List<Position> confirmedPath, int confirmationCount) {
-        Set<String> pathSet = new HashSet<>();
-        if (confirmedPath != null && confirmationCount >= Statistics.MEDIUM_THRESHOLD) {
-            for (Position pos : confirmedPath) {
-                pathSet.add(pos.x + "," + pos.y);
+        double baseRho = utils.SimulationRuntimeControl.getEvaporationRate();
+        double rhoConfirmed = Math.min(baseRho * 0.25, 0.01); // 25% du taux de base pour chemins confirmés
+        double rhoUnconfirmed = Math.min(baseRho * 2.0, 0.1); // 2x le taux de base pour le bruit
+
+        if (confirmedPath == null || confirmationCount < Statistics.MEDIUM_THRESHOLD) {
+            for (int i = 0; i < Constants.GRID_WIDTH; i++) {
+                for (int j = 0; j < Constants.GRID_HEIGHT; j++) {
+                    double val = pheromones[i][j];
+                    if (val > 0.01) {
+                        pheromones[i][j] = val * (1 - rhoUnconfirmed);
+                    }
+                }
             }
+            return;
+        }
+
+        if (confirmationCount != cachedConfirmationCount) {
+            cachedPathSet.clear();
+            for (Position pos : confirmedPath) {
+                cachedPathSet.add(pos.x + "," + pos.y);
+            }
+            cachedConfirmationCount = confirmationCount;
         }
 
         for (int i = 0; i < Constants.GRID_WIDTH; i++) {
             for (int j = 0; j < Constants.GRID_HEIGHT; j++) {
-                double rho = pathSet.contains(i + "," + j)
-                    ? Constants.RHO_CONFIRMED
-                    : Constants.RHO_UNCONFIRMED;
-                pheromones[i][j] *= (1 - rho);
+                double val = pheromones[i][j];
+                if (val > 0.01) {
+                    double rho = cachedPathSet.contains(i + "," + j) ? rhoConfirmed : rhoUnconfirmed;
+                    pheromones[i][j] = val * (1 - rho);
+                }
             }
         }
     }
@@ -150,5 +173,13 @@ public class Grid {
 
     public Map<String, Position> getAntPositions() {
         return new HashMap<>(antPositions);
+    }
+
+    public synchronized void setBestPath(List<Position> path) {
+        this.bestPath = (path == null) ? new ArrayList<>() : new ArrayList<>(path);
+    }
+
+    public synchronized List<Position> getBestPath() {
+        return new ArrayList<>(bestPath);
     }
 }
